@@ -1317,6 +1317,15 @@ def matthews_corrcoef(y_true, y_pred, *, sample_weight=None):
     y_true = lb.transform(y_true)
     y_pred = lb.transform(y_pred)
 
+    if sample_weight is not None:
+        # MCC is invariant to positive rescaling. Scale before accumulating
+        # counts to avoid overflow in both the matrix and covariance terms.
+        sample_weight = xp.astype(
+            sample_weight, _max_precision_float_dtype(xp, device=device), copy=False
+        )
+        scale = xp.max(xp.abs(sample_weight))
+        sample_weight = sample_weight / xp.where(scale == 0, xp.ones_like(scale), scale)
+
     C = confusion_matrix(y_true, y_pred, sample_weight=sample_weight)
     # Cast the confusion matrix to the maximum-precision float dtype for two
     # reasons:

@@ -999,6 +999,17 @@ def test_zero_division_nan_warning(metric, y_true, y_pred):
     assert result == 0.0
 
 
+@pytest.mark.parametrize("scale", [1e-300, 1.0, 1e100, 1e308, 2**62])
+def test_matthews_corrcoef_sample_weight_scale(scale):
+    # Positive rescaling of all sample weights cannot change MCC.
+    y_true = [0, 0, 0, 1, 1, 1]
+    y_pred = [0, 0, 1, 0, 1, 1]
+    sample_weight = np.full(6, scale)
+    assert_allclose(
+        matthews_corrcoef(y_true, y_pred, sample_weight=sample_weight), 1 / 3
+    )
+
+
 def test_matthews_corrcoef_against_numpy_corrcoef(global_random_seed):
     rng = np.random.RandomState(global_random_seed)
     y_true = rng.randint(0, 2, size=20)
